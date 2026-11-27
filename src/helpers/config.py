@@ -9,6 +9,9 @@ class Settings(BaseSettings):
     file_max_size: int = 10
     file_allowed_extensions: list[str] = [".txt", ".pdf", ".docx"]
     file_chunk_size: int 
+    MONGODB_URL: str
+    MONGODB_DATABASE: str
+
     class Config:
         env_file = ".env"
        
@@ -19,7 +22,9 @@ class Settings(BaseSettings):
             "open_ai_api_key": self.Open_ai_api_key,
             "file_max_size": self.file_max_size,
             "file_allowed_extensions": self.file_allowed_extensions,
-            "file_chunk_size": self.file_chunk_size
+            "file_chunk_size": self.file_chunk_size,
+            "MONGODB_DATABASE": self.MONGODB_DATABASE,
+            "MONGODB_URL": self.MONGODB_URL
         }
 
 @lru_cache()

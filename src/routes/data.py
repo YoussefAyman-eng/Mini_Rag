@@ -1,10 +1,13 @@
-from fastapi import Depends, File, UploadFile, status
+from fastapi import Depends, File, UploadFile, status, Request
 from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 from helpers.config import Settings, get_settings
 from controllers import DataController, ProcessController, ProjectController
 import aiofiles
 import logging
+from models.ProjectModel import ProjectModel
+from models.DataChunkModel import DataChunkModel
+from models.db_schemes.datachunk import DataChunk
 
 logger = logging.getLogger("uvicorn.error")
 
@@ -14,8 +17,13 @@ data_router = APIRouter(prefix="/api/data", tags=["Data"])
 #preventing unauthorized access or data leakage between tenants. In a multi-tenant architecture, the application must be designed to handle multiple tenants while maintaining data privacy and security.
 #file has specific class in fastapi
 @data_router.post("/upload/{project_id}")
-async def upload_file(project_id: str, file: UploadFile = File(...), app_settings: Settings = Depends(get_settings)):
+async def upload_file(request: Request, project_id: str, file: UploadFile = File(...), app_settings: Settings = Depends(get_settings)):
+    
+    project_model=ProjectModel(request.app.db_client)
+    project=await project_model.getproject_or_createone(project_id)
+
     is_valid, message = DataController().validate_file(file, app_settings)
+    
     if not is_valid:
         return JSONResponse(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -23,6 +31,8 @@ async def upload_file(project_id: str, file: UploadFile = File(...), app_setting
         )
 
     file_path, file_name = ProjectController().get_file_path(project_id, file.filename)
+
+    
 
     try:
         async with aiofiles.open(file_path, 'wb') as out_file:
@@ -39,16 +49,34 @@ async def upload_file(project_id: str, file: UploadFile = File(...), app_setting
         status_code=status.HTTP_200_OK,
         content={
             "message": "File uploaded successfully",
-            "file_name": file_name
+            "file_name": file_name,
+            "project_id": str(project.id)
         }
     )
 
 
 @data_router.post("/process/{project_id}")
-async def process_file(project_id: str, file_name: str):
+async def process_file(request: Request, project_id: str, file_name: str):
     try:
         process_controller = ProcessController(project_id)
         chunks = process_controller.process_file(file_name)
+        project_model = ProjectModel(request.app.db_client)
+        project = await project_model.getproject_or_createone(project_id)
+        if project.id is None:
+            raise RuntimeError(f"Project {project_id} has no database id")
+
+        data_chunk_model=DataChunkModel(request.app.db_client)
+        chunk_objects=[
+            DataChunk(
+                chunktext=chunk.page_content,
+                chunkmetadata=chunk.metadata,
+                chunkorder=i+1,
+                chunkprojectid=project.id
+            )
+            for i,chunk in enumerate(chunks)
+        ]
+        await data_chunk_model.insert_many_chunks(chunk_objects)
+
         status_code = status.HTTP_200_OK
         return JSONResponse(
             status_code=status_code,
