@@ -8,6 +8,7 @@ import logging
 from models.ProjectModel import ProjectModel
 from models.DataChunkModel import DataChunkModel
 from models.db_schemes.datachunk import DataChunk
+from .schemes.data import ProcessRequest
 
 logger = logging.getLogger("uvicorn.error")
 
@@ -19,7 +20,7 @@ data_router = APIRouter(prefix="/api/data", tags=["Data"])
 @data_router.post("/upload/{project_id}")
 async def upload_file(request: Request, project_id: str, file: UploadFile = File(...), app_settings: Settings = Depends(get_settings)):
     
-    project_model=ProjectModel(request.app.db_client)
+    project_model=await ProjectModel.create_instance(request.app.db_client)
     project=await project_model.getproject_or_createone(project_id)
 
     is_valid, message = DataController().validate_file(file, app_settings)
@@ -56,16 +57,21 @@ async def upload_file(request: Request, project_id: str, file: UploadFile = File
 
 
 @data_router.post("/process/{project_id}")
-async def process_file(request: Request, project_id: str, file_name: str):
+async def process_file(request: Request, processrequest:ProcessRequest):
+    project_id= processrequest.project_id
+    file_name= processrequest.file_name
+    chunk_size= processrequest.chunk_size
+    do_reset= processrequest.do_reset
+    
     try:
         process_controller = ProcessController(project_id)
         chunks = process_controller.process_file(file_name)
-        project_model = ProjectModel(request.app.db_client)
+        project_model = await ProjectModel.create_instance(request.app.db_client)
         project = await project_model.getproject_or_createone(project_id)
         if project.id is None:
             raise RuntimeError(f"Project {project_id} has no database id")
 
-        data_chunk_model=DataChunkModel(request.app.db_client)
+        data_chunk_model= await DataChunkModel.create_instance(request.app.db_client)
         chunk_objects=[
             DataChunk(
                 chunktext=chunk.page_content,
@@ -76,6 +82,9 @@ async def process_file(request: Request, project_id: str, file_name: str):
             for i,chunk in enumerate(chunks)
         ]
         await data_chunk_model.insert_many_chunks(chunk_objects)
+
+        if do_reset==1:
+            _=await data_chunk_model.delete_chunk_by_projectid(project.id)
 
         status_code = status.HTTP_200_OK
         return JSONResponse(

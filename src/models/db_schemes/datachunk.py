@@ -18,7 +18,7 @@ class DataChunk(BaseModel):
     def get_indexes(cls):
         return [
         {
-            "key":[(chunkprojectid, 1)], 
+            "key":[("chunkprojectid", 1)], 
                 "name": "chunk_index_1",
                 "unique":False
             }

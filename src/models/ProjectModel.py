@@ -18,14 +18,15 @@ class ProjectModel(BaseDataModel):
 
     
     async def __init__collections(self):
-        if DataBaseEnum.Collection_Project_Name.value not in self.db_client.list_collection_name:
+        collection_names = await self.db_client.list_collection_names()
+        if DataBaseEnum.Collection_Project_Name.value not in collection_names:
             self.collection=self.db_client[DataBaseEnum.Collection_Project_Name.value]
-            indexes=Project.get_indexes()
-            for index in indexes:
-                self.collection.create_index(
-                    key=index["key"],
-                    name=index["name"],
-                    unique=index["unique"]
+        indexes=Project.get_indexes()
+        for index in indexes:
+            await self.collection.create_index(
+                keys=index["key"],
+                name=index["name"],
+                unique=index["unique"]
                 )
 
     async def createproject(self, project: Project):

@@ -13,20 +13,21 @@ class DataChunkModel(BaseDataModel):
 
     @classmethod
     async def create_instance(cls,db:object):
-        instance= cls.__init__(db)
+        instance= cls(db)
         await instance.__init__collections()
         return instance
 
     
     async def __init__collections(self):
-        if DataBaseEnum.Collection_Chunk_Names.value not in self.db_client.list_collection_name:
+        collection_names = await self.db_client.list_collection_names()
+        if DataBaseEnum.Collection_Project_Name.value not in collection_names:
             self.collection=self.db_client[DataBaseEnum.Collection_Chunk_Names.value]
-            indexes=DataChunk.get_indexes()
-            for index in indexes:
-                self.collection.create_index(
-                    key=index["key"],
-                    name=index["name"],
-                    unique=index["unique"]
+        indexes=DataChunk.get_indexes()
+        for index in indexes:
+            await self.collection.create_index(
+                keys=index["key"],
+                name=index["name"],
+                unique=index["unique"]
                 )
 
 
@@ -61,3 +62,10 @@ class DataChunkModel(BaseDataModel):
             inserted_count += result.inserted_count
 
         return inserted_count
+
+
+    async def delete_chunk_by_projectid(self,id: ObjectId):
+        result= await self.collection.delete_many({
+            "chunkprojectid":id
+        })
+        return result.deleted_count
