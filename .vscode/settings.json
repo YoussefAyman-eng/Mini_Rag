@@ -1,0 +1,8 @@
+{
+    "python.analysis.autoImportCompletions": true,
+    "editor.inlineSuggest.enabled": true,
+    "github.copilot.enable": {
+        "*": true
+    },
+    "python.terminal.useEnvFile": true
+}
