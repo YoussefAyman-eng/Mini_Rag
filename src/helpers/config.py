@@ -11,7 +11,28 @@ class Settings(BaseSettings):
     file_chunk_size: int 
     MONGODB_URL: str
     MONGODB_DATABASE: str
+    GENERATION_BACKEND: str = None
+    EMBEDDING_BACKEND: str = None
 
+    OPENAI_API_KEY: str = None
+    OPENAI_API_URL: str = None
+    COHERE_API_KEY: str = None
+
+    GENERATION_MODEL: str = None
+    EMBEDDING_MODEL: str = None
+
+    INPUT_DEFAULT_MAX_CHARACTERS: int = None
+    GENERATION_DEFAULT_MAX_OUTPUT_TOKENS: int = None
+    GENERATION_DEFAULT_TEMPRATURE: float = None
+
+
+    VECTORDB_BACKEND:str
+    VECTORDB_PATH:str
+    VECTORDB_DEFAULT_DISTANCE_METRIC:str
+
+    PRIMARY_LANG:str
+    DEFAULT_LANG:str
+    
     class Config:
         env_file = ".env"
        
@@ -24,7 +45,24 @@ class Settings(BaseSettings):
             "file_allowed_extensions": self.file_allowed_extensions,
             "file_chunk_size": self.file_chunk_size,
             "MONGODB_DATABASE": self.MONGODB_DATABASE,
-            "MONGODB_URL": self.MONGODB_URL
+            "MONGODB_URL": self.MONGODB_URL,
+            "GENERATION_BACKEND": self.GENERATION_BACKEND,
+            "EMBEDDING_BACKEND": self.EMBEDDING_BACKEND,
+
+            "OPENAI_API_KEY": self.OPENAI_API_KEY,
+            "OPENAI_API_URL": self.OPENAI_API_URL,
+            "COHERE_API_KEY": self.COHERE_API_KEY,
+
+
+            "GENERATION_MODEL": self.GENERATION_MODEL,
+            "EMBEDDING_MODEL": self.EMBEDDING_MODEL,
+
+            "INPUT_DEFAULT_MAX_CHARACTERS": self.INPUT_DEFAULT_MAX_CHARACTERS,
+            "GENERATION_DEFAULT_MAX_OUTPUT_TOKENS": self.GENERATION_DEFAULT_MAX_OUTPUT_TOKENS,
+            "GENERATION_DEFAULT_TEMPRATURE": self.GENERATION_DEFAULT_TEMPRATURE,
+
+            "PRIMARY_LANG":self.PRIMARY_LANG,
+            "DEFAULT_LANG":self.DEFAULT_LANG
         }
 
 @lru_cache()

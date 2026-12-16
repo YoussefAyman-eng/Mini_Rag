@@ -69,3 +69,19 @@ class DataChunkModel(BaseDataModel):
             "chunkprojectid":id
         })
         return result.deleted_count
+
+    async def get_project_chunks(self, project_id: ObjectId, page_no: int=1, pagesize:int=100):
+        records= await self.collection.find(
+            {
+            "chunkprojectid":project_id
+            }
+        ).sort([("chunkassetid", 1), ("chunkorder", 1), ("_id", 1)]).skip(
+            (page_no-1)*pagesize
+        ).limit(pagesize).to_list(length=None)
+
+        for record in records:
+            record["id"] = record.pop("_id")
+        return[
+            DataChunk(**rec)
+            for rec in records
+        ]

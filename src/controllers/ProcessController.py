@@ -22,8 +22,8 @@ class ProcessController(BaseController):
         if file_extension not in (ProcessingEnums.TXT.value, ProcessingEnums.PDF.value):
             raise ValueError(f"Unsupported file type: {file_extension}")
 
-        if not os.path.isfile(file_path):
-            raise FileNotFoundError(f"File not found: {file_id}")
+        # if not os.path.isfile(file_path):
+        #     raise FileNotFoundError(f"File not found: {file_id}")
 
         if file_extension == ProcessingEnums.TXT.value:
             return TextLoader(file_path)
@@ -47,6 +47,14 @@ class ProcessController(BaseController):
         )
 
         file_content = self.get_file_content(file_id)
+        file_path = self.get_file_path(file_id)
         file_content_texts = [record.page_content for record in file_content]
+        file_content_metadata = [
+            {**record.metadata, "file_path": file_path}
+            for record in file_content
+        ]
 
-        return text_splitter.create_documents(file_content_texts)
+        return text_splitter.create_documents(
+            file_content_texts,
+            metadatas=file_content_metadata
+        )

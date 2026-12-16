@@ -8,7 +8,7 @@ class DataChunk(BaseModel):
     chunkmetadata:dict
     chunkorder:int =Field(..., gt=0)
     chunkprojectid: ObjectId
-
+    chunkassetid:ObjectId
 
 
     class Config:
@@ -23,3 +23,7 @@ class DataChunk(BaseModel):
                 "unique":False
             }
             ]
+
+class RetreivedDocument(BaseModel):
+    score: float
+    text: str

@@ -11,3 +11,4 @@ class ProcessingEnums(Enum):
     chunk_overlap = 200
     TXT = ".txt"
     PDF = ".pdf"
+    NO_FILES_ERROR="Not found files"
